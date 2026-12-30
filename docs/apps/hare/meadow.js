@@ -1,4 +1,5 @@
 import * as T from '../stoop/three.js';
+export const height=(x,z)=>.31*Math.sin(.29*z+.17*x)+.19*Math.cos(.6*x-.19*z)+.11*Math.sin(.62*z);
 export function meadow(scene){
  let seed=215;
  const rand=()=> (seed=seed*16807%2147483647)/2147483647;
@@ -16,10 +17,12 @@ export function meadow(scene){
  gl_FragColor=vec4(mix(vec3(1.,.86,.65),vec3(.28,.58,.72),smoothstep(.0,.63,d.y))+vec3(1.,.63,.27)*(.35*exp(-sun*5.)+1.-smoothstep(.026,.029,sun)),1.);}`
  }));
  scene.add(sky);
- const ground=new T.Mesh(new T.PlaneGeometry(320,320),new T.MeshBasicMaterial({map:new T.TextureLoader().load('field.jpg')}));
+ const ground=new T.Mesh(new T.PlaneGeometry(320,320,440,440),new T.MeshBasicMaterial({map:new T.TextureLoader().load('field.jpg')}));
  ground.material.map.colorSpace=T.SRGBColorSpace;
  ground.material.map.wrapS=ground.material.map.wrapT=T.RepeatWrapping;
  ground.material.map.repeat.set(8,8);
+ const gp=ground.geometry.attributes.position;
+ for(let i=0;i<gp.count;i++)gp.setZ(i,height(gp.getX(i),-gp.getY(i)));
  ground.rotation.x=-Math.PI/2;scene.add(ground);
  const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
  function batch(build){
@@ -50,7 +53,7 @@ export function meadow(scene){
    const z=rand()*156-54,x=(rand()<.5?-1:1)*(8+rand()*50+3*sin(z*.19));
    const h=2+rand()*11,r=h*.19;
    for(let j=0;j<6;j++){
-    const y=j*h*.125,w=r*(1-j*.12);
+    const y=j*h*.125+height(x,z),w=r*(1-j*.12);
     for(let k=0;k<10;k++){
      const a=k*.62832;
      const v=t=>[x+w*cos(t),y+rand()*.27,z+w*sin(t)];
@@ -74,7 +77,8 @@ export function meadow(scene){
    for(let j=0;j<4;j++){
     const t=rand()*6.28,w=.008+rand()*.015;
     const dx=cos(t)*w,dz=sin(t)*w;
-    tri([x-dx,0,z-dz],[x+dx,0,z+dz],[x+.04+dx*4,h*(.6+.7*rand()),z+dz*4],[a,a*.75,.027],3.2);
+    const base=height(x,z)-.008;
+    tri([x-dx,base,z-dz],[x+dx,base,z+dz],[x+.04+dx*4,base+h*(.6+.7*rand()),z+dz*4],[a,a*.75,.027],3.2);
    }
   }
  });
@@ -84,13 +88,20 @@ export function meadow(scene){
  transformed.x+=position.y*.24*sin(clock*2.+position.z*.85+position.x);
  `)};
  const clock={value:0};
- const shade=new T.Mesh(new T.PlaneGeometry(.65,.94),new T.ShaderMaterial({transparent:true,depthWrite:false,
+ const shade=new T.Mesh(new T.PlaneGeometry(.55,.78),new T.ShaderMaterial({transparent:true,depthWrite:false,
  vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:'varying vec2 v;void main(){gl_FragColor=vec4(.09,.045,.02,.89*(1.-smoothstep(.05,.5,length(v-.5))));}'}));
+ fragmentShader:'varying vec2 v;void main(){gl_FragColor=vec4(.09,.045,.02,.68*(1.-smoothstep(.05,.5,length(v-.5))));}'}));
  shade.rotation.x=-Math.PI/2;scene.add(shade);
- return (t,cam,hare,lift)=>{
+ const local=scene.children.filter(m=>m.isMesh&&m!==sky);
+ return (t,cam,hare,lift,wide)=>{
+  for(const m of local)m.visible=!wide||(m===ground&&cam.fov<3);
+  const {x,z}=hare.position;
+  const normal=new T.Vector3(height(x-.1,z)-height(x+.1,z),.2,height(x,z-.1)-height(x,z+.1)).normalize();
+  shade.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),normal);
+  shade.rotateX(-Math.PI/2);
+  sky.scale.setScalar(wide?70:1);
   sky.position.copy(cam.position);clock.value=t;
-  shade.position.set(hare.position.x+.061,.012,hare.position.z-.04);
+  shade.position.set(hare.position.x+.061,height(x+.061,z-.04)+.032,hare.position.z-.04);
   shade.visible=lift<.4;
  };
 }

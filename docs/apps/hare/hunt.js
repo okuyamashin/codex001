@@ -1,6 +1,8 @@
 import * as T from '../stoop/three.js';
-import {load,rabbit} from './animal.js';
-import {meadow} from './meadow.js';
+import {load,rabbit} from './animal.js?v=3';
+import {hawk} from './hawk.js';
+import {valley} from './valley.js';
+import {meadow,height} from './meadow.js?v=3';
 const canvas=document.querySelector('canvas'),label=document.querySelector('p'),nav=document.querySelector('nav'),toggle=document.querySelector('button');
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(55,1,.018,260);
 const renderer=new T.WebGLRenderer({canvas,antialias:true});
@@ -16,63 +18,73 @@ const [hare,foot]=await Promise.all([load('hare.glb'),load('../stoop/foot.glb')]
 });
 const run=rabbit(hare);
 hare.scale.setScalar(.01);scene.add(hare);
+const {bird,fly}=hawk();scene.add(bird);
+const land=valley(scene);
 const feet=[foot,foot.clone()];
 feet.forEach((obj,i)=>{
- scene.add(obj);
- obj.scale.set(i?.018:-.018,.018,.018);
- // Continue the feathered thigh out of the near field.
- const geo=new T.SphereGeometry(1,42,48),p=geo.attributes.position,colors=[];
- for(let k=0;k<p.count;k++){
-   const y=p.getY(k),a=Math.atan2(p.getZ(k),p.getX(k));
-   const band=Math.sin(24*y+1.7*Math.sin(a*12)),r=(1+.06*band+.026*Math.cos(a*34));
-   p.setXYZ(k,p.getX(k)*r,y,p.getZ(k)*r);
-   const c=.76+.27*band+.16*Math.cos(a*56)+.23*y;
-   colors.push(.15*c,.094*c,.055*c);
- }
- geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
- const leg=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:1}));
- leg.position.set(0,20,-2);leg.scale.set(4.3,13,4.2);obj.add(leg);
+ bird.add(obj);
+ obj.scale.set(i?.010:-.010,.010,.010);
+ obj.position.set(i?.042:-.042,-.163,-.015);
+ obj.rotation.x=-.22;
+ obj.traverse(o=>o.morphTargetInfluences?.forEach((_,j,a)=>a[j]=j===2?1:0));
 });
 const {sin,cos,max,min}=Math;
 function ease(a,b,t){
  const x=min(1,max(0,(t-a)/(b-a)));return x*x*(3-2*x);
 }
 function render(elapsed){
- const t=elapsed%21,miss=Math.floor(elapsed/21)%2===1;
+ const t=elapsed%36,miss=Math.floor(elapsed/36)%2===1;
  const step=(a,b)=>ease(a,b,t);
- const dive=step(4,9.7),close=step(12,15.6),strike=step(14.45,15.85),release=step(16.3,18.7);
- const lift=miss?0:step(16,20)*4;
- // Slow the final bound, keeping the chase and gait on the same clock.
- const d=max(0,t-6);
- const z=4.7*(d-.5*max(0,t-13)-.43*max(0,t-15))+max(0,t-16)*(miss?3.55:1.85);
- const trail=u=>1.42*sin(.46*u)*ease(0,4,u)*(1-ease(29,37,u));
- const x=trail(z)+(miss?step(15.52,16.58)*1.5+sin(t*3)*step(16,17):0);
- const gait=step(5.9,6.5)*(miss?1:1-step(15.65,16.1));
- run(t,gait,z*3.35);
- hare.position.set(x,lift,z);
- hare.rotation.y=Math.atan2(trail(z+.12)-trail(z-.12),.24)+(miss?step(15.35,15.9)*(1-step(15.9,16.6))*1.26:0);
- const turn=1-step(0,3.5),behind=1.6+16*(1-dive)+1.65*(1-step(9,13))-1.15*close;
- const spread=miss?release:0;
- camera.position.set(
-    trail(z*.94)*.72+turn*6*sin(1.9*turn)+1.25*sin(t*1.45)*step(6,9)*(1-close)+spread*1.3,
-    1.07+21*(1-dive)-.46*close+lift+spread*5,
-    z-behind+turn*10-spread*4);
- camera.fov=57-46*step(1.4,3.6)*(1-step(4.4,7))+9*dive+8*strike+(camera.aspect<.85?10:0);
+ const wide=t<12.8,exterior=t>=27;
+ const portrait=camera.aspect<.85;
+ camera.near=wide?18:.022;camera.far=wide?16000:260;
+ scene.fog.density=wide?.00024:.021;
+ land.visible=wide;bird.visible=exterior;
+ hare.visible=!exterior||!miss;
+ const d=max(0,t-17),z=d*4.55;
+ const trail=u=>1.42*sin(.46*u)*ease(0,4,u)*(1-ease(33,42,u));
+ const x=trail(z)+(miss?step(25.95,26.7)*1.9:0);
+ run(t,step(16.8,17.5),z*3.35);
+ hare.position.set(x,height(x,z),z);
+ hare.rotation.set(0,Math.atan2(trail(z+.12)-trail(z-.12),.24)+(miss?step(25.95,26.6)*1.4:0),0);
+ if(wide){
+  // One circling ascent, ending at a slant range of 2,000 m.
+  const a=(step(-2,10)-1)*Math.PI*2;
+  const zoom=step(8.6,12.1),lock=step(5,9);
+  camera.position.set(390*(cos(a)-1),800+300*step(0,9),390*sin(a)-Math.sqrt(2000**2-1100**2));
+  camera.lookAt(-1450*sin(a)*(1-lock),.22, (camera.position.z+1450*cos(a))*(1-lock));
+  camera.rotateZ(.32*(1-lock));
+  camera.fov=61*Math.pow(.0026,zoom);
+ }else if(!exterior){
+  const approach=1-step(12.8,19.8),close=step(22,26.55),up=step(26.4,26.91);
+  const cx=trail(z*.94)*.7+1.16*sin(t*1.4)*step(17,20)*(1-close);
+  const cz=z-3.15-44*approach+2.84*close;
+  camera.position.set(cx,height(cx,cz)+1.11+31*approach-.53*close+up*.42,cz);
+  camera.fov=5+step(15.4,20)*(58+(portrait?10:0))+10*close;
+  camera.lookAt(x,height(x,z)+.20,z+.23*(1-approach)*(1-close));
+  camera.rotateZ(.085*sin(t*1.5)*(1-close));
+  camera.rotateX(1.85*up);
+ }else{
+  // Tracking shot with no view of the impact.
+  const u=t-27,angle=-.48+u*.165,dist=(portrait?Math.max(3.4,1.95/camera.aspect):1.95)+.12*cos(u*.7)+step(33,36);
+  bird.position.set(.5*sin(u),12+u*1.34+.045*cos(12.2*u),-8+u*6.5);
+  fly(u);
+  feet.forEach(f=>{f.rotation.x=miss?-1.15:-.22;f.position.y=miss?-.109:-.163});
+  if(!miss){
+   hare.scale.setScalar(.0056);
+   run(t,0,0,true);
+   hare.rotation.set(.07+.055*sin(u*4),.13*sin(u*2),bird.rotation.z*.45);
+   hare.position.set(0,-.29,-.024).applyQuaternion(bird.quaternion).add(bird.position);
+  }
+  camera.position.copy(bird.position).add(new T.Vector3(dist*cos(angle),-.4+.32*sin(u*.54),dist*sin(angle)));
+  camera.lookAt(bird.position.x,bird.position.y-.066,bird.position.z-.018);
+  camera.fov=39;
+ }
+ if(!exterior)hare.scale.setScalar(.01);
  camera.updateProjectionMatrix();
- camera.lookAt(x*(1-.45*spread)+turn*5,.19+lift+1.1*turn+.075*step(9,12),z+turn*10+.33*dive*(1-close)+release*.18);
- camera.rotateZ(.15*turn+.09*sin(t*1.66)*dive*(1-close));
- const reach=strike*(1-(miss?step(15.88,16.6):0));
- const grip=step(15.72,16.23);
- feet.forEach((obj,i)=>{
-   const s=i?1:-1;
-   obj.visible=reach>.01;
-   obj.position.set((miss?.48*step(15.35,16.15):0)+s*(.52-.444*reach),lift+.12+.14*reach,z-.55+.5*reach);
-   obj.rotation.set(-1.48+.18*grip,-s*.13,-s*(.52-.14*grip));
-   obj.traverse(o=>o.morphTargetInfluences?.forEach((_,j,a)=>a[j]=max(0,1-Math.abs(grip*3.2-j-1))));
- });
- field(t,camera,hare,lift);
- label.textContent=t<2.4?'草原の急降下':t>18?(miss?'逃走':'捕獲'):'';
- canvas.style.opacity=min(step(0,.55),1-step(20,21));
+ field(t,camera,hare,exterior?10:0,wide);
+ label.textContent=t<2.5?'草原の急降下':t>8.85&&t<11.7?'約 2 km 先':miss&&t>32?'逃走':'';
+ canvas.style.opacity=min(step(0,.8),1-step(34.6,36),1-step(12.45,12.8)+step(12.8,13.15));
  renderer.render(scene,camera);
 }
 let elapsed=0,last=performance.now(),paused=false,show=last+2600;
