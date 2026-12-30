@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-220 -220 440 440" stroke="#201d42" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+<g id="pair">
+<rect x="-22" y="-172" width="44" height="46" rx="13" fill="#201d42"/>
+<ellipse cy="-144" rx="32" ry="10" fill="#979ac8"/>
+<ellipse cy="-155" rx="32" ry="10" fill="#fff"/>
+<path d="M-14-155h14" stroke="#bbbde6"/>
+</g>
+<path id="star" d="M0-22Q2-2 17 0Q2 2 0 22Q-2 2-17 0Q-2-2 0-22Z" fill="#fff"/>
+</defs>
+<circle cy="13" r="174" fill="#201d42"/>
+<circle r="174" fill="#ff6649"/>
+<circle r="122" fill="#ffc641"/>
+<circle r="112" fill="#ffda61" stroke="none"/>
+<use href="#pair"/><use href="#pair" transform="rotate(45)"/><use href="#pair" transform="rotate(90)"/><use href="#pair" transform="rotate(135)"/><use href="#pair" transform="rotate(180)"/><use href="#pair" transform="rotate(225)"/><use href="#pair" transform="rotate(270)"/><use href="#pair" transform="rotate(315)"/>
+<g fill="#201d42"><ellipse cx="-37" cy="-20" rx="8" ry="19"/><ellipse cx="37" cy="-20" rx="8" ry="19"/></g>
+<path d="M-46 21Q0 86 46 21" fill="none" stroke-width="8"/>
+<path d="M-79 10h15M64 10h15" stroke="#ff8155" stroke-width="13"/>
+<use href="#star" x="165" y="-145"/><use href="#star" x="-173" y="137"/>
+<path d="M-180-99l-21-9m39-15-22-23m45 6-11-25M173 117l24 10m-44 15 18 21" stroke-width="8"/>
+</svg>
