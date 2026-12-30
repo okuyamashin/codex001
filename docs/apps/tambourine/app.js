@@ -1,48 +1,46 @@
 const pad = document.querySelector('#pad');
 const motion = document.querySelector('#motion');
 const message = document.querySelector('#status');
-let audio, sample, active = false, timer, gravity, lastHit = -Infinity, armed = true;
+let audio, active = false, timer, gravity, lastHit = -Infinity, armed = true;
 
-// A short skin impact followed by staggered pairs of metal jingles.
-function makeSample(ctx) {
-  const rate = ctx.sampleRate;
-  const buffer = ctx.createBuffer(1, Math.ceil(rate * .55), rate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < data.length; i++) {
-    const t = i / rate;
-    data[i] = .32 * Math.sin(2*Math.PI*(184*t - 230*t*t))*Math.exp(-32*t);
-  }
-  for (const delay of [0,.008,.017,.032,.057,.083]) {
-    const start = Math.round(delay * rate);
-    const frequencies = [2670,3830,5130,7140,8650,10300].map(f => f*(.94+.12*Math.random()));
-    let prev = 0;
-    for (let i = start; i < data.length; i++) {
-      const t = (i-start)/rate;
-      const noise = Math.random() - .5;
-      let sound = .29*(noise-prev)*Math.exp(-52*t);
-      prev = noise;
-      for (const f of frequencies) sound += .032*Math.sin(2*Math.PI*f*t)*Math.exp(-14*t);
-      data[i] += sound*Math.exp(-14*delay);
-    }
-  }
-  return buffer;
+// Fetch before the first gesture, decode once the audio context is unlocked.
+const clips = {};
+for (const name of ['tap', 'shake']) {
+  clips[name] = { bytes: fetch(name + '.wav').then(response => {
+    if (!response.ok) throw Error('Sample unavailable');
+    return response.arrayBuffer();
+  }).catch(() => null) };
 }
 
 function unlock() {
   audio ??= new (window.AudioContext || window.webkitAudioContext)();
   if (audio.state !== 'running') audio.resume();
-  sample ??= makeSample(audio);
+  for (const clip of Object.values(clips)) {
+    clip.ready ??= clip.bytes.then(bytes => audio.decodeAudioData(bytes)).catch(() => null);
+  }
 }
 
-function hit(volume = 1) {
+async function hit(volume = 1, kind = 'tap') {
   unlock();
-  const source = audio.createBufferSource();
-  source.buffer = sample;
-  source.playbackRate.value = .94 + Math.random()*.12;
-  const gain = audio.createGain();
-  gain.gain.value = volume;
-  source.connect(gain).connect(audio.destination);
-  source.start();
+  const buffer = await clips[kind].ready;
+  if (!buffer) {
+    message.textContent = '音を読み込めません。ページを再読み込みしてください。';
+    return;
+  }
+  const now = audio.currentTime;
+  const rate = .92 + Math.random() * .06;
+  function play(pitch, level, delay) {
+    const source = audio.createBufferSource();
+    source.buffer = buffer;
+    source.playbackRate.value = pitch;
+    const gain = audio.createGain();
+    gain.gain.value = volume * level;
+    source.connect(gain).connect(audio.destination);
+    source.start(now + delay);
+  }
+  play(rate, .81, 0);
+  // Lower, slightly staggered jingles add body on small phone speakers.
+  play(rate * .61, .46, kind === 'tap' ? .004 : .018 + Math.random() * .014);
   pad.getAnimations().forEach(a => a.cancel());
   pad.animate({transform:['scale(.93) rotate(-8deg)','rotate(6deg)','rotate(0deg)']}, {duration:220});
 }
@@ -74,7 +72,7 @@ function shake(event) {
   if (strength > 7 && armed && now-lastHit > 105 && !document.hidden) {
     lastHit = now;
     armed = false;
-    hit(Math.min(1.35,.4+strength/22));
+    hit(Math.min(1.35,.4+strength/22), 'shake');
   }
 }
 
