@@ -44,7 +44,7 @@ function hit(volume = 1) {
   source.connect(gain).connect(audio.destination);
   source.start();
   pad.getAnimations().forEach(a => a.cancel());
-  pad.animate(['scale(.93) rotate(-8deg)','rotate(6deg)','rotate(0deg)'], {duration:220});
+  pad.animate({transform:['scale(.93) rotate(-8deg)','rotate(6deg)','rotate(0deg)']}, {duration:220});
 }
 
 pad.onpointerdown = e => { if (e.button === 0) hit(); };
