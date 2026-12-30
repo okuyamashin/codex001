@@ -32,3 +32,4 @@ p{margin-bottom:16px}
 .card + .card{margin-top:34px}
 .specimen{background:#181f24;overflow:hidden}
 .specimen img,.card:hover .specimen img{width:100%;transform:none;max-height:430px;object-fit:contain}
+.study{display:inline-block;padding:14px 0;text-decoration:underline;text-underline-offset:4px}
